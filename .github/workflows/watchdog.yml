@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: read
 
 concurrency:
@@ -21,7 +22,7 @@ jobs:
   wake:
     if: ${{ vars.WATCHDOG_ENABLED != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 40
     steps:
       - name: Start nyanko-survival if asleep
         env:
@@ -39,3 +40,13 @@ jobs:
             -d '{"signal":"start"}')
           echo "HTTP $code: $(cat /tmp/r.json)"
           [ "$code" = "200" ] || exit 1
+
+      - name: Chain next run
+        if: ${{ vars.SELFCHAIN != 'false' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          sleep 200
+          gh api -X POST "/repos/${{ github.repository }}/actions/workflows/watchdog.yml/dispatches" -f ref=master
+          echo "rantai diteruskan"
