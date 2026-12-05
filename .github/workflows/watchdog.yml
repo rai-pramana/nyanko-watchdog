@@ -6,7 +6,7 @@ name: nyanko-watchdog
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -24,8 +24,8 @@ jobs:
       - name: Start nyanko-survival if asleep
         env:
           ALTARE_TOKEN: ${{ secrets.ALTARE_TOKEN }}
-          TENANT: c2b89bd2-f69e-4378-b2ce-bc2d073e22b6
-          SERVER: 84cd943d-b500-4517-a2a1-b755bbe82d90
+          TENANT: ${{ secrets.ALTARE_TENANT }}
+          SERVER: ${{ secrets.ALTARE_SERVER }}
         run: |
           set -uo pipefail
           api="https://console.altare.gg/api/tenants/$TENANT/servers/$SERVER"
