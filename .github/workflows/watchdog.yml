@@ -3,6 +3,7 @@ name: nyanko-watchdog
 # Jaring pengaman terakhir: kalau platform mematikan server karena hibernasi,
 # workflow ini menyalakannya lagi dari cloud GitHub (tanpa device lokal).
 # POST {"signal":"start"} idempoten: kalau server sudah hidup, tidak berefek.
+# re-register 1: menyentuh file ini memaksa GitHub mendaftarkan ulang jadwal cron.
 
 on:
   schedule:
