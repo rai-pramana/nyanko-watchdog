@@ -1,0 +1,39 @@
+name: nyanko-watchdog
+
+# Jaring pengaman terakhir: kalau platform mematikan server karena hibernasi,
+# workflow ini menyalakannya lagi dari cloud GitHub (tanpa device lokal).
+# POST {"signal":"start"} idempoten: kalau server sudah hidup, tidak berefek.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+
+jobs:
+  wake:
+    if: ${{ vars.WATCHDOG_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Start nyanko-survival if asleep
+        env:
+          ALTARE_TOKEN: ${{ secrets.ALTARE_TOKEN }}
+          TENANT: c2b89bd2-f69e-4378-b2ce-bc2d073e22b6
+          SERVER: 84cd943d-b500-4517-a2a1-b755bbe82d90
+        run: |
+          set -uo pipefail
+          api="https://console.altare.gg/api/tenants/$TENANT/servers/$SERVER"
+          code=$(curl -sS -m 25 -o /tmp/r.json -w '%{http_code}' \
+            -X POST "$api/power" \
+            -H "Authorization: Bearer $ALTARE_TOKEN" \
+            -H "Content-Type: application/json" \
+            -H "User-Agent: nyanko-watchdog" \
+            -d '{"signal":"start"}')
+          echo "HTTP $code: $(cat /tmp/r.json)"
+          [ "$code" = "200" ] || exit 1
