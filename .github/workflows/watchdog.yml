@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      signal:
+        description: "Sinyal power: start (default) | restart | stop"
+        required: false
+        default: "start"
 
 permissions:
   actions: write
@@ -24,25 +29,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - name: Start nyanko-survival if asleep
+      - name: Power signal (retry saat platform sibuk)
         env:
           ALTARE_TOKEN: ${{ secrets.ALTARE_TOKEN }}
           TENANT: ${{ secrets.ALTARE_TENANT }}
           SERVER: ${{ secrets.ALTARE_SERVER }}
+          SIGNAL: ${{ github.event.inputs.signal || 'start' }}
         run: |
           set -uo pipefail
           api="https://console.altare.gg/api/tenants/$TENANT/servers/$SERVER"
-          code=$(curl -sS -m 25 -o /tmp/r.json -w '%{http_code}' \
-            -X POST "$api/power" \
-            -H "Authorization: Bearer $ALTARE_TOKEN" \
-            -H "Content-Type: application/json" \
-            -H "User-Agent: nyanko-watchdog" \
-            -d '{"signal":"start"}')
-          echo "HTTP $code: $(cat /tmp/r.json)"
-          [ "$code" = "200" ] || exit 1
+          for attempt in 1 2 3; do
+            code=$(curl -sS -m 25 -o /tmp/r.json -w '%{http_code}' \
+              -X POST "$api/power" \
+              -H "Authorization: Bearer $ALTARE_TOKEN" \
+              -H "Content-Type: application/json" \
+              -H "User-Agent: nyanko-watchdog" \
+              -d "{\"signal\":\"$SIGNAL\"}")
+            echo "percobaan $attempt: HTTP $code: $(cat /tmp/r.json)"
+            [ "$code" = "200" ] && break
+            sleep 15
+          done
+          echo "selesai ($SIGNAL) — gagal sementara tidak menghentikan rantai"
 
       - name: Chain next run
-        if: ${{ vars.SELFCHAIN != 'false' }}
+        if: ${{ always() && vars.SELFCHAIN != 'false' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
