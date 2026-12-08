@@ -44,9 +44,10 @@ jobs:
               -H "Authorization: Bearer $ALTARE_TOKEN" \
               -H "Content-Type: application/json" \
               -H "User-Agent: nyanko-watchdog" \
-              -d "{\"signal\":\"$SIGNAL\"}")
+              -d "{\"action\":\"start\",\"signal\":\"$SIGNAL\"}")
             echo "percobaan $attempt: HTTP $code: $(cat /tmp/r.json)"
             [ "$code" = "200" ] && break
+            grep -qi "already" /tmp/r.json 2>/dev/null && break
             sleep 15
           done
           echo "selesai ($SIGNAL) — gagal sementara tidak menghentikan rantai"
